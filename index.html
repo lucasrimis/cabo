@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cabo">
 <meta name="description" content="Cabo (chechuda) — jogo de cartas de memória para até 4 pessoas, contra bots ou online.">
-<meta name="cabo-build" content="20261204005242">
+<meta name="cabo-build" content="20261204010025">
 <title>Cabo (chechuda) — jogo de cartas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Tilt+Neon&display=swap" rel="stylesheet">
@@ -381,7 +381,7 @@ const I18N = {
     needPlayers:'É preciso pelo menos 2 jogadores (bots contam).',
     tooMany:n=>`Só cabem 4 na mesa: ${n} vai(ão) assistir.`,
     waitingHost:'Aguardando o anfitrião começar a partida…', connecting:'Conectando…',
-    roomNotFound:'Nenhuma sala encontrada com esse código.', badCode:'O código tem 6 letras (A–Z).',
+    roomNotFound:'Nenhuma sala encontrada com esse código. Confira o código e se o anfitrião está com o jogo aberto, no mesmo link que você.', cantReach:'A sala existe, mas não deu para conectar com o anfitrião. Peça para ele deixar o jogo aberto na tela e tente de novo.', badCode:'O código tem 6 letras (A–Z).',
     onlineUnavailable:'Não deu para conectar ao modo online agora. Verifique a internet e tente de novo.',
     hostLeft:'O anfitrião saiu da sala.', leave:'Sair da sala', roomLabel:'Sala',
     waitOthers:'Decore bem! Esperando os outros jogadores…', waitHostNext:'Aguardando o anfitrião…',
@@ -456,7 +456,7 @@ const I18N = {
     needPlayers:'You need at least 2 players (bots count).',
     tooMany:n=>`Only 4 fit at the table: ${n} will watch.`,
     waitingHost:'Waiting for the host to start the game…', connecting:'Connecting…',
-    roomNotFound:'No room found with that code.', badCode:'The code is 6 letters (A–Z).',
+    roomNotFound:'No room found with that code. Check the code, and that the host has the game open on the same link as you.', cantReach:'The room exists, but the link to the host could not be made. Ask the host to keep the game open on screen and try again.', badCode:'The code is 6 letters (A–Z).',
     onlineUnavailable:'Couldn’t connect to online play right now. Check your connection and try again.',
     hostLeft:'The host left the room.', leave:'Leave room', roomLabel:'Room',
     waitOthers:'Memorise them! Waiting for the other players…', waitHostNext:'Waiting for the host…',
@@ -531,7 +531,7 @@ const I18N = {
     needPlayers:'Es braucht mindestens 2 Spieler (Bots zählen mit).',
     tooMany:n=>`Nur 4 passen an den Tisch: ${n} schauen zu.`,
     waitingHost:'Warte darauf, dass der Gastgeber das Spiel startet…', connecting:'Verbinde…',
-    roomNotFound:'Kein Raum mit diesem Code gefunden.', badCode:'Der Code besteht aus 6 Buchstaben (A–Z).',
+    roomNotFound:'Kein Raum mit diesem Code gefunden. Prüfe den Code und ob der Gastgeber das Spiel unter demselben Link offen hat.', cantReach:'Der Raum existiert, aber die Verbindung zum Gastgeber klappt nicht. Bitte ihn, das Spiel offen auf dem Bildschirm zu lassen, und versuch es nochmal.', badCode:'Der Code besteht aus 6 Buchstaben (A–Z).',
     onlineUnavailable:'Online-Spiel gerade nicht erreichbar. Prüfe deine Verbindung und versuch es nochmal.',
     hostLeft:'Der Gastgeber hat den Raum verlassen.', leave:'Raum verlassen', roomLabel:'Raum',
     waitOthers:'Gut merken! Warte auf die anderen Spieler…', waitHostNext:'Warte auf den Gastgeber…',
@@ -1103,11 +1103,27 @@ async function seatToBot(seat){
 const PEER_PREFIX='cabochechuda-';
 function makePeerNet(){
   if(typeof window.Peer!=='function') return null;
-  const OPTS={debug:0, config:{iceServers:[
-    {urls:'stun:stun.l.google.com:19302'},
-    {urls:'stun:stun1.l.google.com:19302'},
-    {urls:'stun:stun.cloudflare.com:3478'}
-  ]}};
+  // STUN lets phones find each other; when the network blocks a direct link (one on Wi-Fi, the other on 4G),
+  // a TURN relay is needed. The game's own Cloudflare site hands out short-lived relay credentials at /turn.
+  const STUN=[{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}];
+  let iceCache=null;
+  function iceServers(){
+    if(iceCache && Date.now()-iceCache.t<6*3600*1000) return Promise.resolve(STUN.concat(iceCache.s));
+    if(!/^https?:$/.test(location.protocol)) return Promise.resolve(STUN);
+    const url=/\.pages\.dev$/.test(location.hostname) ? '/turn' : 'https://cabo-chechuda.pages.dev/turn';
+    const ctl=typeof AbortController!=='undefined'?new AbortController():null;
+    const tm=setTimeout(()=>ctl&&ctl.abort(),3500);
+    return fetch(url,{cache:'no-store',signal:ctl?ctl.signal:undefined}).then(r=>r.ok?r.json():null).then(j=>{
+      clearTimeout(tm);
+      const list=j&&Array.isArray(j.iceServers)?j.iceServers:[];
+      if(list.length) iceCache={t:Date.now(),s:list};
+      return STUN.concat(list);
+    }).catch(()=>{ clearTimeout(tm); return STUN; });
+  }
+  const opts=ice=>({debug:0, config:{iceServers:ice}});
+  // a phone that leaves the page to share the code loses its link to the matchmaking server: reconnect on return
+  const live=new Set();
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) return; live.forEach(p=>{ try{ if(!p.destroyed && p.disconnected) p.reconnect(); }catch(e){} }); });
   const HB=3000, TIMEOUT=15000;
   function hub(){
     const st={me:null, mine:{}, others:new Map(), subs:new Set(), pend:{joined:[],left:[],updated:[]}, t:null, snap:[], dirty:true};
@@ -1136,9 +1152,9 @@ function makePeerNet(){
   return {
     // create a room: resolves once this browser is reachable under the room's name
     host(code){
-      return new Promise((resolve,reject)=>{
+      return iceServers().then(ice=>new Promise((resolve,reject)=>{
         const st=hub(), conns=new Map(); let sendT=null, dead=false, ready=false, hb=null;
-        const peer=new window.Peer(PEER_PREFIX+code.toLowerCase(), OPTS);
+        const peer=new window.Peer(PEER_PREFIX+code.toLowerCase(), opts(ice)); live.add(peer);
         const flush=()=>{ sendT=null; const msg={type:'p',presence:st.mine}; conns.forEach(c=>{ if(c.open) try{ c.send(msg); }catch(e){} }); };
         const drop=id=>{ const c=conns.get(id); if(!c) return; conns.delete(id); try{ c.close(); }catch(e){} if(st.others.delete(id)) st.notify('left',id); };
         peer.on('open',id=>{
@@ -1148,7 +1164,7 @@ function makePeerNet(){
             presence(p){ st.merge(p); if(!sendT) sendT=setTimeout(flush,30); return Promise.resolve(); },
             peers:()=>st.list(),
             onPeers:fn=>st.onPeers(fn),
-            leave(){ dead=true; clearInterval(hb); conns.forEach(c=>{ try{ c.close(); }catch(e){} }); try{ peer.destroy(); }catch(e){} return Promise.resolve(); }
+            leave(){ dead=true; live.delete(peer); clearInterval(hb); conns.forEach(c=>{ try{ c.close(); }catch(e){} }); try{ peer.destroy(); }catch(e){} return Promise.resolve(); }
           });
         });
         peer.on('connection',c=>{
@@ -1163,24 +1179,24 @@ function makePeerNet(){
           });
           c.on('close',()=>drop(c.peer)); c.on('error',()=>drop(c.peer));
         });
-        peer.on('error',e=>{ if(!ready){ try{ peer.destroy(); }catch(_){} reject(e); } });
-        peer.on('disconnected',()=>{ if(!dead) try{ peer.reconnect(); }catch(e){} });
-      });
+        peer.on('error',e=>{ if(!ready){ live.delete(peer); try{ peer.destroy(); }catch(_){} reject(e); } });
+        peer.on('disconnected',()=>{ if(!dead) setTimeout(()=>{ try{ if(!dead && !peer.destroyed && peer.disconnected) peer.reconnect(); }catch(e){} },1000); });
+      }));
     },
     // join a room: resolves once the direct link to the host is open
     connect(code){
-      return new Promise((resolve,reject)=>{
+      return iceServers().then(ice=>new Promise((resolve,reject)=>{
         const st=hub(), hostId=PEER_PREFIX+code.toLowerCase();
         let conn=null, done=false, sendT=null, dead=false, hb=null;
-        const peer=new window.Peer(OPTS);
-        const fail=e=>{ if(done) return; done=true; clearTimeout(timer); try{ peer.destroy(); }catch(_){} reject(e); };
+        const peer=new window.Peer(opts(ice)); live.add(peer);
+        const fail=e=>{ if(done) return; done=true; clearTimeout(timer); live.delete(peer); try{ peer.destroy(); }catch(_){} reject(e); };
         const timer=setTimeout(()=>fail({type:'timeout'}),TIMEOUT);
         const hostGone=()=>{ if(dead) return; clearInterval(hb); if(st.others.delete(hostId)) st.notify('left',hostId); };
         const api={
           presence(p){ st.merge(p); if(!sendT) sendT=setTimeout(()=>{ sendT=null; if(conn&&conn.open) try{ conn.send({type:'p',presence:st.mine}); }catch(e){} },30); return Promise.resolve(); },
           peers:()=>st.list(),
           onPeers:fn=>st.onPeers(fn),
-          leave(){ dead=true; clearInterval(hb); try{ conn&&conn.close(); }catch(e){} try{ peer.destroy(); }catch(e){} return Promise.resolve(); }
+          leave(){ dead=true; live.delete(peer); clearInterval(hb); try{ conn&&conn.close(); }catch(e){} try{ peer.destroy(); }catch(e){} return Promise.resolve(); }
         };
         peer.on('error',e=>{ if(!done) fail(e); });
         peer.on('open',id=>{
@@ -1201,8 +1217,8 @@ function makePeerNet(){
           });
           conn.on('close',hostGone); conn.on('error',hostGone);
         });
-        peer.on('disconnected',()=>{ if(!dead && done) try{ peer.reconnect(); }catch(e){} });
-      });
+        peer.on('disconnected',()=>{ if(!dead && done) setTimeout(()=>{ try{ if(!dead && !peer.destroyed && peer.disconnected) peer.reconnect(); }catch(e){} },1000); });
+      }));
     }
   };
 }
@@ -1287,13 +1303,13 @@ async function joinRoom(){
   const room=await net.roomP; if(!room){ homeNote('onlineUnavailable'); return; }
   let named;
   try{ named=await room.connect(code); }
-  catch(e){ homeNote((e && (e.type==='peer-unavailable'||e.type==='timeout'))?'roomNotFound':'onlineUnavailable'); return; }
+  catch(e){ homeNote(e && e.type==='peer-unavailable' ? 'roomNotFound' : e && e.type==='timeout' ? 'cantReach' : 'onlineUnavailable'); return; }
   leaveRoom();
   net.named=named; net.code=code; MODE='client'; G=null; mySeat=-1; net.reqSeq=0; net.lastApplied=0; net.lastQueued=0;
   named.presence({role:'player', n:myName}).catch(()=>{});
   named.onPeers(onClientPeers, ()=>{});
   homeNote(null); show('lobby'); renderLobby();
-  net.joinTimer=setTimeout(()=>{ if(MODE==='client' && !net.hostPeer){ leaveRoom(); show('home'); homeNote('roomNotFound'); } }, 15000);
+  net.joinTimer=setTimeout(()=>{ if(MODE==='client' && !net.hostPeer){ leaveRoom(); show('home'); homeNote('cantReach'); } }, 15000);
 }
 function findHost(){
   if(!net.named) return null;
