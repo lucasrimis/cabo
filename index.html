@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cabo">
 <meta name="description" content="Cabo (chechuda) — jogo de cartas de memória para até 4 pessoas, contra bots ou online.">
-<meta name="cabo-build" content="20261124004340">
+<meta name="cabo-build" content="20261204005242">
 <title>Cabo (chechuda) — jogo de cartas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Tilt+Neon&display=swap" rel="stylesheet">
@@ -119,6 +119,10 @@
   aside h3{margin:0 0 10px;font-size:16px}
   .srow{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
   .srow .tot{font-weight:700}
+  .trophy{font-size:15px;padding:1px 8px;border-radius:999px;background:rgba(255,255,255,.07);white-space:nowrap;opacity:.65}
+  .trophy.has{background:rgba(255,209,102,.16);color:var(--accent);opacity:1}
+  .box tr.win td{color:var(--accent)}
+  .box .plus{font-size:12px;background:var(--low);color:#fff;padding:1px 6px;border-radius:6px;margin-left:4px}
   .srow small{color:var(--muted);font-weight:400;margin-left:4px}
   .bar{height:5px;background:rgba(255,255,255,.1);border-radius:3px;margin:2px 0 6px;overflow:hidden}
   .bar i{display:block;height:100%;background:var(--accent)}
@@ -354,7 +358,6 @@
 (function(){
 const $ = s => document.querySelector(s);
 const NAMES = ['Lua','Bruma','Cometa'];
-const LIMIT = 100;
 const enA = v => ((v===8||v===11)?'an ':'a ')+v;
 const isPow = v => v>=7 && v<=12;
 const powOf = v => (v===7||v===8)?'peek':(v===9||v===10)?'spy':(v===11||v===12)?'swap':null;
@@ -365,7 +368,7 @@ const I18N = {
     htmlLang:'pt-BR', title:'Cabo (chechuda) — jogo de cartas',
     install:'📲 Instalar o jogo', iosInstall:'📲 Para instalar no iPhone: toque em Compartilhar e depois em Adicionar à Tela de Início.', updateReady:'Há uma nova versão do Cabo.', updateLater:'Ela entra sozinha quando você voltar ao início.', updateNow:'Atualizar agora',
     rules:'Regras', home:'Início', welcome:'Bem-vindo à mesa',
-    intro:'Memorize suas cartas, espie, troque e grite CABO quando achar que tem a menor soma. O jogo acaba quando alguém passa de 100.',
+    intro:'Memorize suas cartas, espie, troque e grite CABO quando achar que tem a menor soma. Quem tiver a menor soma ganha a partida e leva um troféu 🏆.',
     yourName:'Seu nome', namePh:'Como quer ser chamado?',
     createRoom:'Criar sala online', orJoin:'ou entre numa sala com o código:', join:'Entrar', orSolo:'ou jogue sozinho:',
     solo:'Jogar contra bots', back:'Voltar',
@@ -384,7 +387,7 @@ const I18N = {
     waitOthers:'Decore bem! Esperando os outros jogadores…', waitHostNext:'Aguardando o anfitrião…',
     spectating:'Você está assistindo a esta partida.',
     deck:'Monte', discard:'Descarte', inHand:'Na mão', inYourHand:'Na sua mão', inHandOf:n=>`Na mão de ${n}`,
-    scoreRound:'Placar · Rodada', cardsN:n=>`${n} carta${n===1?'':'s'}`, you:'Você', and:' e ',
+    scoreRound:'Troféus · Partida', cardsN:n=>`${n} carta${n===1?'':'s'}`, you:'Você', and:' e ',
     pw:{peek:'olhar', spy:'espiar', swap:'trocar'},
     peek2:'Escolha 2 das suas cartas para espiar — e decore!', peek1:'Escolha mais 1 carta para espiar.', dealing:'Distribuindo as cartas…',
     yourTurn:'Sua vez: compre do monte, pegue do descarte ou grite CABO.',
@@ -402,7 +405,7 @@ const I18N = {
     revealing:'Revelando todas as cartas…',
     caboBtn:'CABO!', multiBtn:'Trocar várias iguais', confirmN:n=>`Trocar ${n} cartas`, cancel:'Cancelar', skip:'Não usar o poder',
     shoutSub:n=>`${n} chamou!`,
-    roundHdr:r=>`— Rodada ${r} —`,
+    roundHdr:r=>`— Partida ${r} —`,
     starts:(n)=>`${n} começa.`,
     calledCabo:(n)=>`${n} gritou CABO! Todos têm mais uma jogada.`,
     tookSwap:(n,y,v,o)=>`${n} pegou ${v} do descarte e trocou — saiu um ${o}.`,
@@ -416,11 +419,11 @@ const I18N = {
     deckOut:'O monte acabou: fim da rodada.',
     kamiLog:(n)=>`${n} fez KAMIKAZE (dois 12 e dois 13)! Todos os outros levam 50.`,
     seatBot:n=>`${n} saiu da sala — um bot assumiu o lugar.`,
-    gameOver:'Fim de jogo', roundOver:r=>`Fim da rodada ${r}`, player:'Jogador', cards:'Cartas', roundCol:'Rodada', total:'Total',
+    gameOver:'Fim de jogo', roundOver:r=>`Fim da partida ${r}`, player:'Jogador', cards:'Cartas', roundCol:'Pontos', total:'🏆',
     callerOk:'chamou · 0', callerBad:'chamou · +10', kamikaze:'kamikaze!', reset:'100 → 50',
     tieWin:'Empate na liderança! Você está entre os vencedores 🎉', youWin:'Você venceu! 🎉',
     winOf:(s,many)=>`Vitória de ${s}.`,
-    viewTable:'Ver mesa', playAgain:'Jogar de novo', nextRound:'Próxima rodada', howToPlay:'Como jogar', gotIt:'Entendi',
+    viewTable:'Ver mesa', playAgain:'Jogar de novo', nextRound:'Próxima partida', howToPlay:'Como jogar', gotIt:'Entendi',
     winnerSign:'Você venceu', loserSign:'Você perdeu', seeScores:'Ver placar',
     rulesList:[
       'Baralho de 52 cartas, de 0 a 13. Cada jogador recebe 4 cartas viradas para baixo, lado a lado.',
@@ -432,7 +435,7 @@ const I18N = {
       'A rodada também acaba se o monte esgotar.',
       'Pontos: cada um soma as próprias cartas. Quem chamou CABO e tem a menor soma (ou empata) marca 0; se não, marca a soma + 10.',
       '<b>Kamikaze:</b> terminar com exatamente dois 12 e dois 13 vale 0 para você e 50 para todos os outros.',
-      `Chegou a exatamente ${LIMIT}? Volta para 50 (uma vez por jogo). O jogo acaba quando alguém passa de ${LIMIT}; vence o menor total.`,
+      'Cada rodada é uma partida: quem tiver a menor pontuação ganha e leva um <b>troféu 🏆</b> (num empate, todos os empatados levam). O placar mostra quantas partidas cada um já ganhou.',
       'Online: quem cria a sala recebe um código de 6 letras; os outros entram com esse código. A mesa tem até 4 lugares.'
     ]
   },
@@ -440,7 +443,7 @@ const I18N = {
     htmlLang:'en', title:'Cabo (chechuda) — card game',
     install:'📲 Install the game', iosInstall:'📲 To install on iPhone: tap Share, then Add to Home Screen.', updateReady:'A new version of Cabo is available.', updateLater:'It loads by itself when you go back home.', updateNow:'Update now',
     rules:'Rules', home:'Home', welcome:'Welcome to the table',
-    intro:'Memorise your cards, peek, spy, swap and call CABO when you think you have the lowest total. The game ends when someone goes over 100.',
+    intro:'Memorise your cards, peek, spy, swap and call CABO when you think you have the lowest total. Whoever has the lowest total wins the game and takes a trophy 🏆.',
     yourName:'Your name', namePh:'What should we call you?',
     createRoom:'Create online room', orJoin:'or join a room with its code:', join:'Join', orSolo:'or play on your own:',
     solo:'Play against bots', back:'Back',
@@ -459,7 +462,7 @@ const I18N = {
     waitOthers:'Memorise them! Waiting for the other players…', waitHostNext:'Waiting for the host…',
     spectating:'You are watching this game.',
     deck:'Deck', discard:'Discard', inHand:'In hand', inYourHand:'In your hand', inHandOf:n=>`In ${n}'s hand`,
-    scoreRound:'Score · Round', cardsN:n=>`${n} card${n===1?'':'s'}`, you:'You', and:' and ',
+    scoreRound:'Trophies · Game', cardsN:n=>`${n} card${n===1?'':'s'}`, you:'You', and:' and ',
     pw:{peek:'peek', spy:'spy', swap:'swap'},
     peek2:'Pick 2 of your cards to peek at — and memorise them!', peek1:'Pick 1 more card to peek at.', dealing:'Dealing the cards…',
     yourTurn:'Your turn: draw from the deck, take the discard or call CABO.',
@@ -477,7 +480,7 @@ const I18N = {
     revealing:'Revealing all cards…',
     caboBtn:'CABO!', multiBtn:'Swap several matching', confirmN:n=>`Swap ${n} cards`, cancel:'Cancel', skip:'Skip the power',
     shoutSub:n=>`${n} called it!`,
-    roundHdr:r=>`— Round ${r} —`,
+    roundHdr:r=>`— Game ${r} —`,
     starts:(n,y)=>`${y?'You start':n+' starts'}.`,
     calledCabo:(n,y)=>`${n} called CABO! Everyone else gets one more turn.`,
     tookSwap:(n,y,v,o)=>`${n} took the ${v} from the discard and swapped out ${enA(o)}.`,
@@ -491,11 +494,11 @@ const I18N = {
     deckOut:'The deck ran out: end of the round.',
     kamiLog:(n,y)=>`${n} pulled off a KAMIKAZE (two 12s and two 13s)! Everyone else takes 50.`,
     seatBot:n=>`${n} left the room — a bot took over the seat.`,
-    gameOver:'Game over', roundOver:r=>`End of round ${r}`, player:'Player', cards:'Cards', roundCol:'Round', total:'Total',
+    gameOver:'Game over', roundOver:r=>`End of game ${r}`, player:'Player', cards:'Cards', roundCol:'Points', total:'🏆',
     callerOk:'called · 0', callerBad:'called · +10', kamikaze:'kamikaze!', reset:'100 → 50',
     tieWin:'Tied for the lead! You are among the winners 🎉', youWin:'You won! 🎉',
     winOf:(s,many)=>`${s} ${many?'win':'wins'}.`,
-    viewTable:'View table', playAgain:'Play again', nextRound:'Next round', howToPlay:'How to play', gotIt:'Got it',
+    viewTable:'View table', playAgain:'Play again', nextRound:'Next game', howToPlay:'How to play', gotIt:'Got it',
     winnerSign:'You won', loserSign:'You lost', seeScores:'See scores',
     rulesList:[
       '52 cards from 0 to 13. Each player gets 4 face-down cards side by side.',
@@ -507,7 +510,7 @@ const I18N = {
       'The round also ends if the deck runs out.',
       'Scoring: everyone adds up their cards. If the CABO caller has the lowest total (or is tied), they score 0; otherwise their total + 10.',
       '<b>Kamikaze:</b> ending with exactly two 12s and two 13s scores 0 for you and 50 for everyone else.',
-      `Hit exactly ${LIMIT}? You drop back to 50 (once per game). The game ends when someone goes over ${LIMIT}; the lowest total wins.`,
+      'Each round is one game: whoever has the lowest score wins it and takes a <b>trophy 🏆</b> (in a tie, everyone tied gets one). The scoreboard shows how many games each player has won.',
       'Online: whoever creates a room gets a 6-letter code; the others join with it. The table seats up to 4.'
     ]
   },
@@ -515,7 +518,7 @@ const I18N = {
     htmlLang:'de', title:'Cabo (chechuda) — Kartenspiel',
     install:'📲 Spiel installieren', iosInstall:'📲 Auf dem iPhone installieren: Tippe auf Teilen und dann auf Zum Home-Bildschirm.', updateReady:'Eine neue Version von Cabo ist verfügbar.', updateLater:'Sie lädt automatisch, wenn du zum Start zurückkehrst.', updateNow:'Jetzt aktualisieren',
     rules:'Regeln', home:'Start', welcome:'Willkommen am Tisch',
-    intro:'Merk dir deine Karten, spicke, spioniere, tausche und ruf CABO, wenn du glaubst, die niedrigste Summe zu haben. Das Spiel endet, sobald jemand über 100 kommt.',
+    intro:'Merk dir deine Karten, spicke, spioniere, tausche und ruf CABO, wenn du glaubst, die niedrigste Summe zu haben. Wer die niedrigste Summe hat, gewinnt die Partie und bekommt einen Pokal 🏆.',
     yourName:'Dein Name', namePh:'Wie sollen wir dich nennen?',
     createRoom:'Online-Raum erstellen', orJoin:'oder tritt einem Raum mit Code bei:', join:'Beitreten', orSolo:'oder spiel allein:',
     solo:'Gegen Bots spielen', back:'Zurück',
@@ -534,7 +537,7 @@ const I18N = {
     waitOthers:'Gut merken! Warte auf die anderen Spieler…', waitHostNext:'Warte auf den Gastgeber…',
     spectating:'Du schaust diesem Spiel zu.',
     deck:'Stapel', discard:'Ablage', inHand:'In der Hand', inYourHand:'In deiner Hand', inHandOf:n=>`In der Hand von ${n}`,
-    scoreRound:'Punkte · Runde', cardsN:n=>`${n} Karte${n===1?'':'n'}`, you:'Du', and:' und ',
+    scoreRound:'Pokale · Partie', cardsN:n=>`${n} Karte${n===1?'':'n'}`, you:'Du', and:' und ',
     pw:{peek:'gucken', spy:'spionieren', swap:'tauschen'},
     peek2:'Wähle 2 deiner Karten zum Ansehen — und merk sie dir!', peek1:'Wähle noch 1 Karte zum Ansehen.', dealing:'Karten werden ausgeteilt…',
     yourTurn:'Du bist dran: Ziehe vom Stapel, nimm die Ablage oder ruf CABO.',
@@ -552,7 +555,7 @@ const I18N = {
     revealing:'Alle Karten werden aufgedeckt…',
     caboBtn:'CABO!', multiBtn:'Mehrere gleiche tauschen', confirmN:n=>`${n} Karten tauschen`, cancel:'Abbrechen', skip:'Kraft nicht nutzen',
     shoutSub:n=>`${n} hat gerufen!`,
-    roundHdr:r=>`— Runde ${r} —`,
+    roundHdr:r=>`— Partie ${r} —`,
     starts:(n,y)=>`${y?'Du beginnst':n+' beginnt'}.`,
     calledCabo:(n,y)=>`${y?'Du hast':n+' hat'} CABO gerufen! Alle anderen haben noch einen Zug.`,
     tookSwap:(n,y,v,o)=>y?`Du hast die ${v} von der Ablage genommen und eine ${o} ausgetauscht.`:`${n} nahm die ${v} von der Ablage und tauschte eine ${o} aus.`,
@@ -566,11 +569,11 @@ const I18N = {
     deckOut:'Der Stapel ist leer: Ende der Runde.',
     kamiLog:(n,y)=>`${y?'Du hast':n+' hat'} KAMIKAZE geschafft (zwei 12er und zwei 13er)! Alle anderen bekommen 50.`,
     seatBot:n=>`${n} hat den Raum verlassen – ein Bot übernimmt den Platz.`,
-    gameOver:'Spielende', roundOver:r=>`Ende von Runde ${r}`, player:'Spieler', cards:'Karten', roundCol:'Runde', total:'Gesamt',
+    gameOver:'Spielende', roundOver:r=>`Ende von Partie ${r}`, player:'Spieler', cards:'Karten', roundCol:'Punkte', total:'🏆',
     callerOk:'gerufen · 0', callerBad:'gerufen · +10', kamikaze:'Kamikaze!', reset:'100 → 50',
     tieWin:'Gleichstand an der Spitze! Du gehörst zu den Gewinnern 🎉', youWin:'Du hast gewonnen! 🎉',
     winOf:(s,many)=>`${s} ${many?'gewinnen':'gewinnt'}.`,
-    viewTable:'Tisch ansehen', playAgain:'Nochmal spielen', nextRound:'Nächste Runde', howToPlay:'So wird gespielt', gotIt:'Verstanden',
+    viewTable:'Tisch ansehen', playAgain:'Nochmal spielen', nextRound:'Nächste Partie', howToPlay:'So wird gespielt', gotIt:'Verstanden',
     winnerSign:'Du hast gewonnen', loserSign:'Du hast verloren', seeScores:'Punkte ansehen',
     rulesList:[
       '52 Karten von 0 bis 13. Jeder bekommt 4 verdeckte Karten nebeneinander.',
@@ -582,7 +585,7 @@ const I18N = {
       'Die Runde endet auch, wenn der Stapel leer ist.',
       'Wertung: Jeder zählt seine Karten. Hat der CABO-Rufer die niedrigste Summe (oder Gleichstand), bekommt er 0; sonst seine Summe + 10.',
       '<b>Kamikaze:</b> Wer mit genau zwei 12ern und zwei 13ern endet, bekommt 0 und alle anderen 50.',
-      `Genau ${LIMIT} erreicht? Zurück auf 50 (einmal pro Spiel). Das Spiel endet, sobald jemand über ${LIMIT} kommt; die niedrigste Summe gewinnt.`,
+      'Jede Runde ist eine Partie: Wer die niedrigste Punktzahl hat, gewinnt sie und bekommt einen <b>Pokal 🏆</b> (bei Gleichstand alle Gleichplatzierten). Die Tabelle zeigt, wie viele Partien jeder schon gewonnen hat.',
       'Online: Wer einen Raum erstellt, bekommt einen 6-Buchstaben-Code; die anderen treten damit bei. Am Tisch ist Platz für bis zu 4.'
     ]
   }
@@ -823,7 +826,7 @@ async function applyMove(m){
       }
       case 'res': {
         G.players.forEach((p,i)=>p.total=Number(m.tot[i])||0);
-        G.result={raw:m.raw,pts:m.pts,e:m.e,kam:m.kam,rst:m.rst||[],over:!!m.over}; G.phase='over';
+        G.result={raw:m.raw,pts:m.pts,e:m.e,kam:m.kam,win:(Array.isArray(m.win)?m.win:[]).map(Number)}; G.phase='over';
         render(); showEnd(); break;
       }
       case 'new': G.players.forEach(p=>p.total=0); G.resetUsed=G.players.map(()=>false); G.showBtn=false; closeModal(); stopFinale(); break;
@@ -923,11 +926,11 @@ async function endRound(){
   const kam=G.players.findIndex(p=>{ const v=p.hand.filter(c=>!c.gone).map(c=>c.v).sort((a,b)=>a-b); return v.length===4 && v.join()==='12,12,13,13'; });
   if(kam>=0){ pts.fill(50); pts[kam]=0; log('kamiLog', kam); }
   else if(e!==null){ const others=raw.filter((r,i)=>i!==e); pts[e] = raw[e] <= Math.min(...others) ? 0 : raw[e]+10; }
-  const tot=G.players.map((p,i)=>p.total+pts[i]);
-  const rst=[];
-  tot.forEach((t,i)=>{ if(t===LIMIT && !G.resetUsed[i]){ tot[i]=50; G.resetUsed[i]=true; rst.push(i); } });
+  const best=Math.min(...pts);
+  const win=pts.map((x,i)=>x===best?i:-1).filter(i=>i>=0);
+  const tot=G.players.map((p,i)=>p.total+(win.includes(i)?1:0));
   G.lastPts=pts;
-  await hEmit({t:'res', raw, pts, e, kam, rst, tot, over:tot.some(t=>t>LIMIT)});
+  await hEmit({t:'res', raw, pts, e, kam, win, tot});
 }
 function hostNextRound(){ closeModal(); G.showBtn=false; render(); enqueue(startRound); }
 function hostPlayAgain(){ closeModal(); stopFinale(); G.showBtn=false; G.round=0; enqueue(async()=>{ await hEmit({t:'new'}); await startRound(); }); }
@@ -1470,38 +1473,34 @@ $('#langSel').onchange=e=>{
 
 /* ---------- end of round / game ---------- */
 function winners(){
-  const min=Math.min(...G.players.map(p=>p.total));
-  let w=G.players.map((p,i)=>p.total===min?i:-1).filter(i=>i>=0);
-  if(w.length>1 && G.result && G.result.pts){ const best=Math.min(...w.map(i=>G.result.pts[i])); w=w.filter(i=>G.result.pts[i]===best); }
-  return w;
+  const r=G.result; if(!r) return [];
+  if(r.win && r.win.length) return r.win;
+  const best=Math.min(...r.pts); return r.pts.map((x,i)=>x===best?i:-1).filter(i=>i>=0);
 }
 function showEnd(){
-  const r=G.result;
-  if(r.over && mySeat>=0) showFinale(winners().includes(mySeat), showResult);
+  if(mySeat>=0) showFinale(winners().includes(mySeat), showResult);
   else showResult();
 }
 function showResult(){
   if(!G||!G.result) return;
-  const T=L(), {raw,pts,e,kam,rst,over}=G.result;
+  const T=L(), {raw,pts,e,kam}=G.result, win=winners();
   const rows=G.players.map((p,i)=>{
     let tags='';
     if(i===kam) tags+=` <span class="tag ok">${T.kamikaze}</span>`;
     else if(i===e && kam<0) tags+= pts[i]===0?` <span class="tag ok">${T.callerOk}</span>`:` <span class="tag">${T.callerBad}</span>`;
-    if((rst||[]).includes(i)) tags+=` <span class="tag info">${T.reset}</span>`;
-    return `<tr><td>${esc(nm(i))}${tags}</td><td class="num">${Number(raw[i])}</td><td class="num">${pts[i]>0?'+':''}${Number(pts[i])}</td><td class="num"><b>${p.total}</b></td></tr>`;
+    const w=win.includes(i);
+    return `<tr${w?' class="win"':''}><td>${esc(nm(i))}${tags}</td><td class="num">${Number(raw[i])}</td><td class="num">${Number(pts[i])}</td><td class="num"><b>${p.total}</b>${w?' <span class="plus">+1</span>':''}</td></tr>`;
   }).join('');
-  let html=`<h2>${over?T.gameOver:T.roundOver(G.round)}</h2>
+  let html=`<h2>${T.roundOver(G.round)}</h2>
     <table><tr><th>${T.player}</th><th class="num">${T.cards}</th><th class="num">${T.roundCol}</th><th class="num">${T.total}</th></tr>${rows}</table>`;
-  if(over){
-    const win=winners(), youWin=win.includes(mySeat);
-    html+=`<p style="font-size:19px">${youWin?(win.length>1?T.tieWin:T.youWin):esc(T.winOf(win.map(nm).join(T.and), win.length>1))}</p>`;
-  }
+  { const youWin=win.includes(mySeat);
+    html+=`<p style="font-size:19px">${youWin?(win.length>1?T.tieWin:T.youWin):esc(T.winOf(win.map(nm).join(T.and), win.length>1))}</p>`; }
   const hostBtn = MODE==='client' ? `<span style="color:var(--muted);align-self:center">${T.waitHostNext}</span>`
-    : `<button class="btn primary" id="mGo">${over?T.playAgain:T.nextRound}</button>`;
+    : `<button class="btn primary" id="mGo">${T.nextRound}</button>`;
   html+=`<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" id="mLook">${T.viewTable}</button>${hostBtn}</div>`;
   openModal(html, showResult);
   $('#mLook').onclick=()=>{ closeModal(); G.showBtn=true; renderMsg(); };
-  const go=$('#mGo'); if(go) go.onclick=()=>{ over?hostPlayAgain():hostNextRound(); };
+  const go=$('#mGo'); if(go) go.onclick=hostNextRound;
 }
 const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -1539,7 +1538,7 @@ function renderMsg(){
   const T=L();
   if(G.showBtn && G.result){
     if(MODE==='client'){ m.textContent=T.waitHostNext; return; }
-    A.appendChild(mkBtn('primary', G.result.over?T.playAgain:T.nextRound, ()=>{ G.result.over?hostPlayAgain():hostNextRound(); }));
+    A.appendChild(mkBtn('primary', T.nextRound, hostNextRound));
     return;
   }
   m.textContent=msgFor();
@@ -1649,14 +1648,13 @@ function render(){
   $('#roundNo').textContent=G.round;
   const rt=$('#roomTag');
   if(MODE!=='solo' && net.code){ rt.hidden=false; rt.textContent=`${T.roomLabel}: ${net.code}`; } else rt.hidden=true;
-  const max=Math.max(LIMIT,...G.players.map(p=>p.total));
   const sc=$('#scores'); sc.innerHTML='';
   G.players.forEach((p,i)=>{
     const row=document.createElement('div'); row.className='srow';
     const a=document.createElement('span'); a.textContent=nm(i);
-    const b=document.createElement('span'); b.className='tot'; b.textContent=p.total;
+    const b=document.createElement('span'); b.className='tot trophy'+(p.total>0?' has':''); b.textContent=`🏆 ${p.total}`;
+    b.setAttribute('aria-label', `${p.total}`);
     row.append(a,b); sc.appendChild(row);
-    const bar=document.createElement('div'); bar.className='bar'; const fill=document.createElement('i'); fill.style.width=(Math.max(0,p.total)/max*100)+'%'; bar.appendChild(fill); sc.appendChild(bar);
   });
   const lg=$('#log'); lg.innerHTML='';
   G.log.forEach(e=>{ const d=document.createElement('div'); d.textContent=tr(e); lg.appendChild(d); });

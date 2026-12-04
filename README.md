@@ -24,7 +24,7 @@ Jogo de cartas de memória baseado no **Cabo**: espie, espione, troque às cegas
 - Grite **CABO** no começo da sua vez: os outros jogam mais uma vez e depois todos revelam.
 - Quem chamou e tem a menor soma (ou empata) marca 0; se não, marca a soma + 10.
 - **Kamikaze:** dois 12 e dois 13 = 0 para você, 50 para todos os outros.
-- Chegou a exatamente 100? Volta para 50 (uma vez por jogo). O jogo acaba quando alguém passa de 100; vence o menor total.
+- Cada rodada é uma partida: quem tiver a menor pontuação ganha e leva um **troféu 🏆** (num empate, todos os empatados levam). O placar mostra quantas partidas cada um já ganhou.
 
 ## Modos
 
