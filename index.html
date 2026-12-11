@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cabo">
 <meta name="description" content="Cabo (chechuda) — jogo de cartas de memória para até 4 pessoas, contra bots ou online.">
-<meta name="cabo-build" content="20261211002941">
+<meta name="cabo-build" content="20261211004110">
 <title>Cabo (chechuda) — jogo de cartas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Tilt+Neon&display=swap" rel="stylesheet">
@@ -396,7 +396,7 @@ const I18N = {
     drew:v=>`Você comprou um ${v}. Toque numa carta sua (ou em várias de mesmo valor) e depois na carta da mão para trocar — ou no descarte para jogá-la fora${isPow(v)?' e usar o poder':''}.`,
     took:v=>`Você pegou o ${v}. Toque numa carta sua (ou em várias de mesmo valor) e depois na carta da mão para trocar — ou no descarte para devolver.`,
     selN:n=>`${n===1?'1 carta marcada':n+' cartas marcadas'}: toque na carta da mão para trocar${n>1?' (têm de ser todas iguais)':''}. Toque de novo numa carta para desmarcar.`,
-    pwSwapLocked:n=>`As cartas de ${n} estão travadas porque chamou CABO, então não há com quem trocar. Toque em “Não usar o poder”.`,
+    pwSwapLocked:n=>`Não há cartas de outros jogadores para trocar. Toque em “Não usar o poder”.`,
     multiHint:'Marque 2 ou mais cartas suas de mesmo valor e confirme.',
     pwPeek:'Poder: clique numa carta sua para olhar.',
     pwSpy:'Poder: clique numa carta de outro jogador para espiar.',
@@ -433,7 +433,7 @@ const I18N = {
       'Na sua vez, <b>compre do monte</b> (só você vê a carta) <b>ou pegue a carta do descarte</b>. Troque-a por uma das suas: a carta que sai vai aberta para o descarte.',
       '<b>Troca múltipla:</b> marque 2 ou mais cartas suas de mesmo valor e troque todas pela carta da mão. Se não forem iguais, elas são mostradas a todos e você ainda fica com a carta nova (uma carta a mais).',
       'Se você descartar a carta comprada do monte e ela for de 7 a 12, pode usar o poder: <b>7–8 olhar</b> uma carta sua · <b>9–10 espiar</b> uma carta de outro · <b>11–12 trocar</b> às cegas uma carta sua com a de outro jogador.',
-      'No começo da sua vez, em vez de jogar, você pode gritar <b>CABO</b>. Cada outro jogador tem mais uma vez, e as cartas de quem chamou ficam travadas.',
+      'No começo da sua vez, em vez de jogar, você pode gritar <b>CABO</b>. Cada outro jogador tem mais uma vez — e ainda pode trocar cartas com quem chamou, usando o 11 ou o 12.',
       'A rodada também acaba se o monte esgotar.',
       'Pontos: cada um soma as próprias cartas. Quem chamou CABO e tem a menor soma (ou empata) marca 0; se não, marca a soma + 10.',
       '<b>Kamikaze:</b> terminar com exatamente dois 12 e dois 13 vale 0 para você e 50 para todos os outros.',
@@ -473,7 +473,7 @@ const I18N = {
     drew:v=>`You drew ${enA(v)}. Tap one of your cards (or several with the same value), then the card in hand to swap — or the discard pile to throw it away${isPow(v)?' and use its power':''}.`,
     took:v=>`You took the ${v}. Tap one of your cards (or several with the same value), then the card in hand to swap — or the discard pile to put it back.`,
     selN:n=>`${n===1?'1 card marked':n+' cards marked'}: tap the card in hand to swap${n>1?' (they must all match)':''}. Tap a card again to unmark it.`,
-    pwSwapLocked:n=>`${n}’s cards are locked because they called CABO, so there is no one to swap with. Tap “Skip the power”.`,
+    pwSwapLocked:n=>`There are no other players’ cards to swap with. Tap “Skip the power”.`,
     multiHint:'Mark 2 or more of your cards with the same value, then confirm.',
     pwPeek:'Power: click one of your cards to look at it.',
     pwSpy:'Power: click another player’s card to spy on it.',
@@ -510,7 +510,7 @@ const I18N = {
       'On your turn, <b>draw from the deck</b> (only you see it) <b>or take the top discard</b>. Swap it for one of your cards: the card you replace goes face up onto the discard pile.',
       '<b>Multiple swap:</b> mark 2 or more of your cards with the same value and swap them all for the card in hand. If they don’t match, everyone sees them and you also keep the new card (one extra card).',
       'If you discard a card drawn from the deck and it is 7 to 12, you may use its power: <b>7–8 peek</b> at one of your cards · <b>9–10 spy</b> on another player’s card · <b>11–12 swap</b> one of your cards blindly with another player’s.',
-      'At the start of your turn, instead of playing, you may call <b>CABO</b>. Everyone else gets one more turn, and the caller’s cards are locked.',
+      'At the start of your turn, instead of playing, you may call <b>CABO</b>. Everyone else gets one more turn — and can still swap with the caller’s cards using an 11 or 12.',
       'The round also ends if the deck runs out.',
       'Scoring: everyone adds up their cards. If the CABO caller has the lowest total (or is tied), they score 0; otherwise their total + 10.',
       '<b>Kamikaze:</b> ending with exactly two 12s and two 13s scores 0 for you and 50 for everyone else.',
@@ -550,7 +550,7 @@ const I18N = {
     drew:v=>`Du hast eine ${v} gezogen. Tippe auf eine deiner Karten (oder mehrere gleiche) und dann auf die Karte in der Hand zum Tauschen — oder auf die Ablage, um sie abzuwerfen${isPow(v)?' und ihre Kraft zu nutzen':''}.`,
     took:v=>`Du hast die ${v} genommen. Tippe auf eine deiner Karten (oder mehrere gleiche) und dann auf die Karte in der Hand zum Tauschen — oder auf die Ablage, um sie zurückzulegen.`,
     selN:n=>`${n===1?'1 Karte markiert':n+' Karten markiert'}: Tippe auf die Karte in der Hand zum Tauschen${n>1?' (alle müssen gleich sein)':''}. Nochmal tippen hebt die Markierung auf.`,
-    pwSwapLocked:n=>`Die Karten von ${n} sind gesperrt, weil CABO gerufen wurde – es gibt niemanden zum Tauschen. Tippe auf „Kraft nicht nutzen“.`,
+    pwSwapLocked:n=>`Es gibt keine Karten anderer Spieler zum Tauschen. Tippe auf „Kraft nicht nutzen“.`,
     multiHint:'Markiere 2 oder mehr deiner Karten mit gleichem Wert und bestätige.',
     pwPeek:'Kraft: Klicke auf eine deiner Karten, um sie anzusehen.',
     pwSpy:'Kraft: Klicke auf die Karte eines anderen Spielers, um zu spionieren.',
@@ -587,7 +587,7 @@ const I18N = {
       'In deinem Zug <b>ziehst du vom Stapel</b> (nur du siehst die Karte) <b>oder nimmst die oberste Karte der Ablage</b>. Tausche sie gegen eine deiner Karten: Die ersetzte Karte kommt offen auf die Ablage.',
       '<b>Mehrfachtausch:</b> Markiere 2 oder mehr deiner Karten mit gleichem Wert und tausche sie alle gegen die Karte in der Hand. Sind sie nicht gleich, sehen alle sie, und du behältst zusätzlich die neue Karte.',
       'Wirfst du eine vom Stapel gezogene 7 bis 12 ab, darfst du ihre Kraft nutzen: <b>7–8 gucken</b> (eigene Karte) · <b>9–10 spionieren</b> (fremde Karte) · <b>11–12 tauschen</b> (eigene gegen fremde Karte, blind).',
-      'Zu Beginn deines Zuges darfst du statt zu spielen <b>CABO</b> rufen. Alle anderen haben noch einen Zug, und die Karten des Rufers sind gesperrt.',
+      'Zu Beginn deines Zuges darfst du statt zu spielen <b>CABO</b> rufen. Alle anderen haben noch einen Zug — und dürfen mit einer 11 oder 12 auch mit den Karten des Rufers tauschen.',
       'Die Runde endet auch, wenn der Stapel leer ist.',
       'Wertung: Jeder zählt seine Karten. Hat der CABO-Rufer die niedrigste Summe (oder Gleichstand), bekommt er 0; sonst seine Summe + 10.',
       '<b>Kamikaze:</b> Wer mit genau zwei 12ern und zwei 13ern endet, bekommt 0 und alle anderen 50.',
@@ -981,7 +981,7 @@ async function doBSwap(seat, i, o, j){
   await endTurn();
 }
 const validOwn = (seat,i) => typeof i==='number' && G.players[seat].hand[i] && !G.players[seat].hand[i].gone;
-const validOpp = (seat,o,j,forSwap) => typeof o==='number' && o!==seat && G.players[o] && G.players[o].hand[j] && !G.players[o].hand[j].gone && !(forSwap && o===G.caller);
+const validOpp = (seat,o,j,forSwap) => typeof o==='number' && o!==seat && G.players[o] && G.players[o].hand[j] && !G.players[o].hand[j].gone;
 
 // a human action, from the host's own clicks or from a guest's request
 async function act(seat,a,i,o,sel){
@@ -1032,7 +1032,7 @@ function swapTarget(b){
   const own=knownOwn(b).filter(x=>x.v!==undefined).sort((a,b2)=>b2.v-a.v)[0];
   if(!own || own.v<8) return null;
   let tgt=null;
-  G.players.forEach((p,o)=>{ if(o===b||o===G.caller) return; live(p).forEach(j=>{ const k=G.mem[b][o][j]; const val=k!==undefined?k:AVG; if(!tgt||val<tgt.val) tgt={o,j,val}; }); });
+  G.players.forEach((p,o)=>{ if(o===b) return; live(p).forEach(j=>{ const k=G.mem[b][o][j]; const val=k!==undefined?k:AVG; if(!tgt||val<tgt.val) tgt={o,j,val}; }); });
   if(!tgt || own.v-tgt.val<2) return null;
   return {i:own.i, o:tgt.o, j:tgt.j, gain:own.v-tgt.val};
 }
@@ -1415,7 +1415,7 @@ function clickSlot(pi,i){
     if(ph==='power' && G.power==='swap'){ UI.swapOwn = UI.swapOwn===i?null:i; render(); return; }
   } else if(myTurn && ph==='power'){
     if(G.power==='spy') return localAct('slot',i,pi);
-    if(G.power==='swap' && UI.swapOwn!==null && pi!==G.caller) return localAct('bswap',UI.swapOwn,pi,i);
+    if(G.power==='swap' && UI.swapOwn!==null) return localAct('bswap',UI.swapOwn,pi,i);
   }
 }
 
@@ -1426,8 +1426,8 @@ function clickHeld(){
   if(!sel.length) return;
   if(sel.length===1) localAct('slot',sel[0],mySeat); else localAct('multi',null,mySeat,sel);
 }
-// can the 11-12 power swap with anyone? (the CABO caller's cards are locked)
-const swapTargetsFor = me => G.players.some((p,o)=>o!==me && o!==G.caller && nLive(p)>0);
+// can the 11-12 power swap with anyone? (the CABO caller's cards can be swapped too)
+const swapTargetsFor = me => G.players.some((p,o)=>o!==me && nLive(p)>0);
 
 /* ---------- screens & setup ---------- */
 function show(id){ ['home','setup','lobby','game'].forEach(s=>{ $('#'+s).hidden = s!==id; }); }
@@ -1607,7 +1607,7 @@ function gridEl(p,pi){
         if(myTurn && ph==='power' && (G.power==='peek'||(G.power==='swap' && swapTargetsFor(mySeat)))) pick=true;
       } else if(myTurn && ph==='power'){
         if(G.power==='spy') pick=true;
-        if(G.power==='swap' && UI.swapOwn!==null && pi!==G.caller) pick=true;
+        if(G.power==='swap' && UI.swapOwn!==null) pick=true;
       }
     }
     let face=null;
@@ -1638,7 +1638,7 @@ function render(){
   const opps=$('#opps'); opps.innerHTML='';
   G.players.forEach((p,i)=>{
     if(i===mySeat) return;
-    const tgt = myTurn && G.phase==='power' && (G.power==='spy' || (G.power==='swap' && UI.swapOwn!==null && i!==G.caller));
+    const tgt = myTurn && G.phase==='power' && (G.power==='spy' || (G.power==='swap' && UI.swapOwn!==null));
     const box=document.createElement('div'); box.className='opp'+(G.current===i&&ACTIVE.includes(G.phase)?' turn':'')+(tgt?' target':'');
     box.appendChild(nameHead(i,p));
     box.appendChild(gridEl(p,i)); opps.appendChild(box);
