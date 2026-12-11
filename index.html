@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cabo">
 <meta name="description" content="Cabo (chechuda) — jogo de cartas de memória para até 4 pessoas, contra bots ou online.">
-<meta name="cabo-build" content="20261204010025">
+<meta name="cabo-build" content="20261211002941">
 <title>Cabo (chechuda) — jogo de cartas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Tilt+Neon&display=swap" rel="stylesheet">
@@ -393,8 +393,10 @@ const I18N = {
     yourTurn:'Sua vez: compre do monte, pegue do descarte ou grite CABO.',
     lastTurn:'Última jogada! Compre do monte ou pegue do descarte.',
     botTurn:n=>`Vez de ${n}…`,
-    drew:v=>`Você comprou um ${v}. Clique numa carta sua para trocar, ou no descarte para jogá-la fora${isPow(v)?' e usar o poder':''}.`,
-    took:v=>`Você pegou o ${v}. Clique numa carta sua para trocar (ou no descarte para devolver).`,
+    drew:v=>`Você comprou um ${v}. Toque numa carta sua (ou em várias de mesmo valor) e depois na carta da mão para trocar — ou no descarte para jogá-la fora${isPow(v)?' e usar o poder':''}.`,
+    took:v=>`Você pegou o ${v}. Toque numa carta sua (ou em várias de mesmo valor) e depois na carta da mão para trocar — ou no descarte para devolver.`,
+    selN:n=>`${n===1?'1 carta marcada':n+' cartas marcadas'}: toque na carta da mão para trocar${n>1?' (têm de ser todas iguais)':''}. Toque de novo numa carta para desmarcar.`,
+    pwSwapLocked:n=>`As cartas de ${n} estão travadas porque chamou CABO, então não há com quem trocar. Toque em “Não usar o poder”.`,
     multiHint:'Marque 2 ou mais cartas suas de mesmo valor e confirme.',
     pwPeek:'Poder: clique numa carta sua para olhar.',
     pwSpy:'Poder: clique numa carta de outro jogador para espiar.',
@@ -468,8 +470,10 @@ const I18N = {
     yourTurn:'Your turn: draw from the deck, take the discard or call CABO.',
     lastTurn:'Last turn! Draw from the deck or take the discard.',
     botTurn:n=>`${n}'s turn…`,
-    drew:v=>`You drew ${enA(v)}. Click one of your cards to swap, or the discard pile to throw it away${isPow(v)?' and use its power':''}.`,
-    took:v=>`You took the ${v}. Click one of your cards to swap (or the discard pile to put it back).`,
+    drew:v=>`You drew ${enA(v)}. Tap one of your cards (or several with the same value), then the card in hand to swap — or the discard pile to throw it away${isPow(v)?' and use its power':''}.`,
+    took:v=>`You took the ${v}. Tap one of your cards (or several with the same value), then the card in hand to swap — or the discard pile to put it back.`,
+    selN:n=>`${n===1?'1 card marked':n+' cards marked'}: tap the card in hand to swap${n>1?' (they must all match)':''}. Tap a card again to unmark it.`,
+    pwSwapLocked:n=>`${n}’s cards are locked because they called CABO, so there is no one to swap with. Tap “Skip the power”.`,
     multiHint:'Mark 2 or more of your cards with the same value, then confirm.',
     pwPeek:'Power: click one of your cards to look at it.',
     pwSpy:'Power: click another player’s card to spy on it.',
@@ -543,8 +547,10 @@ const I18N = {
     yourTurn:'Du bist dran: Ziehe vom Stapel, nimm die Ablage oder ruf CABO.',
     lastTurn:'Letzter Zug! Ziehe vom Stapel oder nimm die Ablage.',
     botTurn:n=>`${n} ist dran…`,
-    drew:v=>`Du hast eine ${v} gezogen. Klicke auf eine deiner Karten zum Tauschen oder auf die Ablage, um sie abzuwerfen${isPow(v)?' und ihre Kraft zu nutzen':''}.`,
-    took:v=>`Du hast die ${v} genommen. Klicke auf eine deiner Karten zum Tauschen (oder auf die Ablage, um sie zurückzulegen).`,
+    drew:v=>`Du hast eine ${v} gezogen. Tippe auf eine deiner Karten (oder mehrere gleiche) und dann auf die Karte in der Hand zum Tauschen — oder auf die Ablage, um sie abzuwerfen${isPow(v)?' und ihre Kraft zu nutzen':''}.`,
+    took:v=>`Du hast die ${v} genommen. Tippe auf eine deiner Karten (oder mehrere gleiche) und dann auf die Karte in der Hand zum Tauschen — oder auf die Ablage, um sie zurückzulegen.`,
+    selN:n=>`${n===1?'1 Karte markiert':n+' Karten markiert'}: Tippe auf die Karte in der Hand zum Tauschen${n>1?' (alle müssen gleich sein)':''}. Nochmal tippen hebt die Markierung auf.`,
+    pwSwapLocked:n=>`Die Karten von ${n} sind gesperrt, weil CABO gerufen wurde – es gibt niemanden zum Tauschen. Tippe auf „Kraft nicht nutzen“.`,
     multiHint:'Markiere 2 oder mehr deiner Karten mit gleichem Wert und bestätige.',
     pwPeek:'Kraft: Klicke auf eine deiner Karten, um sie anzusehen.',
     pwSpy:'Kraft: Klicke auf die Karte eines anderen Spielers, um zu spionieren.',
@@ -604,7 +610,7 @@ const net={roomP:null, named:null, code:null, me:null, seen:{}, order:[], reqSeq
   queue:[], pumping:false, lastApplied:0, lastQueued:0, pending:false, pendT:null, hostPeer:null, joinTimer:null};
 let qTail=Promise.resolve(), qLen=0, currentModal=null;
 const UI={multi:false, sel:new Set(), swapOwn:null};
-function resetUI(){ UI.multi=false; UI.sel.clear(); UI.swapOwn=null; }
+function resetUI(){ UI.sel.clear(); UI.swapOwn=null; }
 
 function cleanName(s){ return String(s==null?'':s).replace(/[^\p{L}\p{N} _.'-]/gu,'').replace(/\s+/g,' ').trim().slice(0,16); }
 const nm = pi => { if(pi===mySeat && pi>=0) return L().you; const s=G&&G.seats&&G.seats[pi]; return s?(cleanName(s.n)||'?'):'?'; };
@@ -1403,8 +1409,7 @@ function clickSlot(pi,i){
     if(ph==='initialPeek') return localAct('slot',i,mySeat);
     if(!myTurn) return;
     if((ph==='holdDeck'||ph==='holdDiscard')){
-      if(UI.multi){ UI.sel.has(i)?UI.sel.delete(i):UI.sel.add(i); render(); return; }
-      return localAct('slot',i,mySeat);
+      UI.sel.has(i)?UI.sel.delete(i):UI.sel.add(i); render(); return;
     }
     if(ph==='power' && G.power==='peek') return localAct('slot',i,mySeat);
     if(ph==='power' && G.power==='swap'){ UI.swapOwn = UI.swapOwn===i?null:i; render(); return; }
@@ -1413,6 +1418,16 @@ function clickSlot(pi,i){
     if(G.power==='swap' && UI.swapOwn!==null && pi!==G.caller) return localAct('bswap',UI.swapOwn,pi,i);
   }
 }
+
+function clickHeld(){
+  if(!G || busy() || mySeat<0 || G.current!==mySeat) return;
+  if(G.phase!=='holdDeck' && G.phase!=='holdDiscard') return;
+  const sel=[...UI.sel].filter(i=>G.players[mySeat].hand[i] && !G.players[mySeat].hand[i].gone);
+  if(!sel.length) return;
+  if(sel.length===1) localAct('slot',sel[0],mySeat); else localAct('multi',null,mySeat,sel);
+}
+// can the 11-12 power swap with anyone? (the CABO caller's cards are locked)
+const swapTargetsFor = me => G.players.some((p,o)=>o!==me && o!==G.caller && nLive(p)>0);
 
 /* ---------- screens & setup ---------- */
 function show(id){ ['home','setup','lobby','game'].forEach(s=>{ $('#'+s).hidden = s!==id; }); }
@@ -1539,9 +1554,9 @@ function msgFor(){
     case 'deal': return T.dealing;
     case 'initialPeek': { if(mySeat<0) return T.spectating; const k=(G.ipk[mySeat]||[]).length; return k===0?T.peek2:k===1?T.peek1:T.waitOthers; }
     case 'choose': return me?(G.caller!==null?T.lastTurn:T.yourTurn):T.botTurn(n);
-    case 'holdDeck': return me?(UI.multi?T.multiHint:T.drew(G.held)):T.botDraws(n);
-    case 'holdDiscard': return me?(UI.multi?T.multiHint:T.took(G.held)):T.botTakes(n,false,G.held);
-    case 'power': return me?(G.power==='peek'?T.pwPeek:G.power==='spy'?T.pwSpy:(UI.swapOwn===null?T.pwSwap1:T.pwSwap2)):T.botPower(n,false,G.power);
+    case 'holdDeck': return me?(UI.sel.size?T.selN(UI.sel.size):T.drew(G.held)):T.botDraws(n);
+    case 'holdDiscard': return me?(UI.sel.size?T.selN(UI.sel.size):T.took(G.held)):T.botTakes(n,false,G.held);
+    case 'power': return me?(G.power==='peek'?T.pwPeek:G.power==='spy'?T.pwSpy:(!swapTargetsFor(mySeat)?T.pwSwapLocked(nm(G.caller)):UI.swapOwn===null?T.pwSwap1:T.pwSwap2)):T.botPower(n,false,G.power);
     case 'wait': return (G.current>=0 && !me)?T.botTurn(n):'';
     case 'over': return G.result?'':T.revealing;
   }
@@ -1561,13 +1576,6 @@ function renderMsg(){
   const me=mySeat>=0 && G.current===mySeat, idle=!busy();
   if(!me) return;
   if(G.phase==='choose' && G.caller===null) A.appendChild(mkBtn('cabo', T.caboBtn, ()=>localAct('cabo'), !idle));
-  if(G.phase==='holdDeck'||G.phase==='holdDiscard'){
-    if(!UI.multi){ if(nLive(G.players[mySeat])>=2) A.appendChild(mkBtn('', T.multiBtn, ()=>{ UI.multi=true; UI.sel.clear(); render(); }, !idle)); }
-    else {
-      A.appendChild(mkBtn('', T.cancel, ()=>{ UI.multi=false; UI.sel.clear(); render(); }));
-      A.appendChild(mkBtn('primary', T.confirmN(UI.sel.size), ()=>localAct('multi',null,mySeat,[...UI.sel]), !idle || UI.sel.size<2));
-    }
-  }
   if(G.phase==='power') A.appendChild(mkBtn('', T.skip, ()=>localAct('skip'), !idle));
 }
 function cardEl(c, opts={}){
@@ -1596,7 +1604,7 @@ function gridEl(p,pi){
       if(mine){
         if(ph==='initialPeek' && (G.ipk[mySeat]||[]).length<2 && !(G.ipk[mySeat]||[]).includes(i)) pick=true;
         if(myTurn && (ph==='holdDeck'||ph==='holdDiscard')) pick=true;
-        if(myTurn && ph==='power' && (G.power==='peek'||G.power==='swap')) pick=true;
+        if(myTurn && ph==='power' && (G.power==='peek'||(G.power==='swap' && swapTargetsFor(mySeat)))) pick=true;
       } else if(myTurn && ph==='power'){
         if(G.power==='spy') pick=true;
         if(G.power==='swap' && UI.swapOwn!==null && pi!==G.caller) pick=true;
@@ -1606,7 +1614,7 @@ function gridEl(p,pi){
     if(G.tempUp.has(key)) face=G.tempUp.get(key);
     else if(G.peekShow.has(key)) face=G.peekShow.get(key);
     else if(G.revealed && c.v!==null && c.v!==undefined) face=c.v;
-    const sel = mine && ((UI.multi && UI.sel.has(i)) || (ph==='power' && G.power==='swap' && UI.swapOwn===i));
+    const sel = mine && (((ph==='holdDeck'||ph==='holdDiscard') && UI.sel.has(i)) || (ph==='power' && G.power==='swap' && UI.swapOwn===i));
     const peeked = !mine && ph==='initialPeek' && !c.gone && (G.ipk[pi]||[]).includes(i) && !G.glow.has(key);
     const el=cardEl(c,{pick,key,ghost:G.hide.has(key),face,sel,glow:G.glow.has(key),mem:G.peekShow.has(key)&&!G.revealed,peeked});
     el.onclick=()=>clickSlot(pi,i);
@@ -1658,7 +1666,12 @@ function render(){
 
   const held=$('#held'); held.innerHTML='';
   if(G.held==null||G.hide.has('held')) held.appendChild(cardEl(null,{key:'held'}));
-  else held.appendChild((G.heldPub||myTurn) ? cardEl(G.held,{key:'held'}) : cardEl({gone:false},{key:'held'}));
+  else {
+    const canSwap = idle && myTurn && (G.phase==='holdDeck'||G.phase==='holdDiscard') && UI.sel.size>0;
+    const he=(G.heldPub||myTurn) ? cardEl(G.held,{key:'held',pick:canSwap}) : cardEl({gone:false},{key:'held'});
+    if(canSwap){ he.onclick=clickHeld; he.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); clickHeld(); } }; }
+    held.appendChild(he);
+  }
   $('#heldLabel').textContent = G.held==null||G.current<0 ? T.inHand : (myTurn?T.inYourHand:T.inHandOf(nm(G.current)));
 
   $('#roundNo').textContent=G.round;
